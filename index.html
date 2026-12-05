@@ -3,18 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2a5c">
   <title>전국24시 KEY114</title>
+  <!-- 구글 서버와 미리 연결해 두기 (처음 열 때 조금 빨라짐) -->
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
   <style>
     html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#fff; }
     iframe { border:0; width:100%; height:100%; display:block; }
+    /* v12.2 바로 뜨는 로딩 화면 — 웹앱이 다 뜨면 사라짐 */
+    #ld { position:fixed; inset:0; z-index:9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+          background:#0f2a5c; color:#fff; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif; transition:opacity .35s; }
+    #ld.out { opacity:0; pointer-events:none; }
+    #ld .lg { width:78px; height:78px; border-radius:22px; background:#f7c948; display:flex; align-items:center; justify-content:center; font-size:42px; box-shadow:0 6px 20px #0004; animation:bob 1.6s ease-in-out infinite; }
+    #ld .nm { font-size:22px; font-weight:800; letter-spacing:-.3px; }
+    #ld .nm b { color:#f7c948; }
+    #ld .what { font-size:15px; font-weight:600; opacity:.9; }
+    #ld .bar { width:180px; height:5px; border-radius:5px; background:#ffffff26; overflow:hidden; }
+    #ld .bar i { display:block; height:100%; width:40%; border-radius:5px; background:#f7c948; animation:run 1.2s ease-in-out infinite; }
+    #ld .slow { font-size:13px; opacity:0; transition:opacity .4s; text-align:center; line-height:1.6; max-width:260px; color:#dbe4f5; }
+    #ld .slow.on { opacity:1; }
+    @keyframes run { 0% { transform:translateX(-110%); } 100% { transform:translateX(260%); } }
+    @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
   </style>
 </head>
 <body>
-  <iframe id="app" allow="clipboard-write; camera; geolocation"></iframe>
+  <div id="ld">
+    <div class="lg">🔑</div>
+    <div class="nm">전국24시 <b>KEY114</b></div>
+    <div class="what" id="ldWhat">불러오는 중…</div>
+    <div class="bar"><i></i></div>
+    <div class="slow" id="ldSlow">처음 열 때는 조금 걸릴 수 있어요.<br>잠시만 기다려 주세요.</div>
+  </div>
+  <iframe id="app" allow="clipboard-write; camera; geolocation; autoplay"></iframe>
   <script>
     var APP_URL = 'https://script.google.com/macros/s/AKfycbynpND8v96EXv9FW7yWuFOHGGbuOBoHgl6OpxQynXpoYk_Y2NFD3_sOzfx2OPtxql74YA/exec';
+    // 어떤 링크로 열었는지에 따라 문구
+    var q = location.search, what = /[?&]j=/.test(q) ? '출동요청을 여는 중…' : /[?&]r=/.test(q) ? '콜 진행 상황을 여는 중…' : /[?&]d=/.test(q) ? '기사 전용 화면을 여는 중…'
+          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
+    document.getElementById('ldWhat').textContent = what;
+    var ld = document.getElementById('ld'), app = document.getElementById('app');
+    function hide() { if (ld.className.indexOf('out') < 0) { ld.className = 'out'; setTimeout(function () { ld.style.display = 'none'; }, 400); } }
+    setTimeout(function () { document.getElementById('ldSlow').className = 'slow on'; ld.onclick = hide; }, 6000);   // 6초가 넘으면 안내 (누르면 닫힘)
+    window.addEventListener('message', function (e) { if (e.data === 'k114ready') hide(); });              // 웹앱(v12.2~)이 첫 화면을 다 그리면 사라짐
+    app.addEventListener('load', function () { setTimeout(hide, 8000); });                                 // 예전 버전 · 오류 대비
+    setTimeout(hide, 30000);                                                                               // 무슨 일이 있어도 30초 뒤엔 걷어냄
     // 주소 뒤의 ?j=... 같은 값을 그대로 웹앱에 넘겨줌
-    document.getElementById('app').src = APP_URL + location.search;
+    app.src = APP_URL + location.search;
   </script>
 </body>
 </html>

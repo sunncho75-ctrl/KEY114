@@ -15,7 +15,8 @@
     #ld { position:fixed; inset:0; z-index:9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
           background:#0f2a5c; color:#fff; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif; transition:opacity .35s; }
     #ld.out { opacity:0; pointer-events:none; }
-    #ld .lg { width:78px; height:78px; border-radius:22px; background:#f7c948; display:flex; align-items:center; justify-content:center; font-size:42px; box-shadow:0 6px 20px #0004; animation:bob 1.6s ease-in-out infinite; }
+    /* 전국 기사 네트워크: 콜이 기사 사이를 오감 (못 가는 콜 → 소개비 · 갈 수 있는 콜 → 출동수익) */
+    #net { width:200px; height:253px; display:block; margin-bottom:-6px; }
     #ld .nm { font-size:22px; font-weight:800; letter-spacing:-.3px; }
     #ld .nm b { color:#f7c948; }
     #ld .what { font-size:15px; font-weight:600; opacity:.9; }
@@ -24,12 +25,11 @@
     #ld .slow { font-size:13px; opacity:0; transition:opacity .4s; text-align:center; line-height:1.6; max-width:260px; color:#dbe4f5; }
     #ld .slow.on { opacity:1; }
     @keyframes run { 0% { transform:translateX(-110%); } 100% { transform:translateX(260%); } }
-    @keyframes bob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
   </style>
 </head>
 <body>
   <div id="ld">
-    <div class="lg">🔑</div>
+    <svg id="net" viewBox="0 0 170 215" aria-hidden="true"></svg>
     <div class="nm">전국24시 <b>KEY114</b></div>
     <div class="what" id="ldWhat">불러오는 중…</div>
     <div class="bar"><i></i></div>
@@ -37,13 +37,54 @@
   </div>
   <iframe id="app" allow="clipboard-write; camera; geolocation; autoplay"></iframe>
   <script>
+    // ── 전국 네트워크 움직임 (그림 파일 없음 · 로딩 화면이 사라지면 멈춤) ──
+    var netStop = false;
+    (function () {
+      var P = [[62,38],[48,46],[70,56],[94,30],[126,36],[100,58],[80,80],[74,98],[116,82],[142,100],[118,112],[62,118],[52,148],[142,128],[128,150],[108,144],[36,170],[82,156],[54,200]];
+      var sv = document.getElementById('net'), ns = 'http://www.w3.org/2000/svg';
+      function E(t, a) { var e = document.createElementNS(ns, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+      P.forEach(function (p, i) {
+        P.map(function (q, j) { return [j, Math.hypot(p[0] - q[0], p[1] - q[1])]; }).filter(function (x) { return x[0] !== i; })
+          .sort(function (a, b) { return a[1] - b[1]; }).slice(0, 2)
+          .forEach(function (x) { sv.appendChild(E('line', { x1: p[0], y1: p[1], x2: P[x[0]][0], y2: P[x[0]][1], stroke: '#ffffff26', 'stroke-width': 1 })); });
+      });
+      var ln = E('line', { stroke: '#f7c948', 'stroke-width': 1.6, 'stroke-dasharray': '3 3', opacity: 0 }); sv.appendChild(ln);
+      var dots = P.map(function (p) { var c = E('circle', { cx: p[0], cy: p[1], r: 3.2, fill: '#9fb4dd' }); sv.appendChild(c); return c; });
+      var ra = E('circle', { r: 9, fill: 'none', stroke: '#f7c948', 'stroke-width': 2, opacity: 0 }), rb = E('circle', { r: 9, fill: 'none', stroke: '#5dcaa5', 'stroke-width': 2, opacity: 0 });
+      var ta = E('text', { fill: '#f7c948', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle', opacity: 0 }), tb = E('text', { fill: '#5dcaa5', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle', opacity: 0 });
+      ta.textContent = '소개비'; tb.textContent = '출동수익'; [ra, rb, ta, tb].forEach(function (e) { sv.appendChild(e); });
+      var k = E('g', { opacity: 0 });
+      k.innerHTML = '<circle cx="0" cy="0" r="4" fill="none" stroke="#f7c948" stroke-width="2"/><rect x="3.5" y="-1.2" width="10" height="2.4" fill="#f7c948"/><rect x="10" y="1" width="1.8" height="3" fill="#f7c948"/>';
+      sv.appendChild(k);
+      var a = 0, b = 14, t0 = 0;
+      function pick() {
+        a = Math.floor(Math.random() * P.length);
+        do { b = Math.floor(Math.random() * P.length); } while (b === a || Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) < 70);
+        ra.setAttribute('cx', P[a][0]); ra.setAttribute('cy', P[a][1]); rb.setAttribute('cx', P[b][0]); rb.setAttribute('cy', P[b][1]);
+        ta.setAttribute('x', P[a][0]); ta.setAttribute('y', P[a][1] - 12); tb.setAttribute('x', P[b][0]); tb.setAttribute('y', P[b][1] - 12);
+        ln.setAttribute('x1', P[a][0]); ln.setAttribute('y1', P[a][1]); ln.setAttribute('x2', P[b][0]); ln.setAttribute('y2', P[b][1]);
+      }
+      function f(ts) {
+        if (netStop) return;
+        if (!t0) { t0 = ts; pick(); }
+        var u = (ts - t0) / 2600; if (u > 1) { t0 = ts; pick(); u = 0; }
+        var m = Math.min(1, Math.max(0, (u - .15) / .55)), e = m < .5 ? 2 * m * m : 1 - Math.pow(-2 * m + 2, 2) / 2;
+        var x = P[a][0] + (P[b][0] - P[a][0]) * e, y = P[a][1] + (P[b][1] - P[a][1]) * e - Math.sin(e * Math.PI) * 14, on = u > .68, A = u < .75;
+        k.setAttribute('transform', 'translate(' + x + ',' + y + ')'); k.setAttribute('opacity', u > .12 && A ? 1 : 0);
+        ra.setAttribute('opacity', A ? 1 : 0); ta.setAttribute('opacity', A ? 1 : 0); ln.setAttribute('opacity', u > .12 && A ? .6 : 0);
+        rb.setAttribute('opacity', on ? 1 : 0); tb.setAttribute('opacity', on ? 1 : 0); rb.setAttribute('r', on ? 9 + Math.sin((u - .68) * 20) * 2 : 9);
+        dots.forEach(function (d, i) { d.setAttribute('fill', i === a && A ? '#f7c948' : i === b && on ? '#5dcaa5' : '#9fb4dd'); });
+        requestAnimationFrame(f);
+      }
+      requestAnimationFrame(f);
+    })();
     var APP_URL = 'https://script.google.com/macros/s/AKfycbzPX6eVsR1XyZ0UDwgtPn0cwABKA4kcg-sG4bEXp1pSjgAfXtbXR33OP3hMcGnA81ld1w/exec';
     // 어떤 링크로 열었는지에 따라 문구
     var q = location.search, what = /[?&]j=/.test(q) ? '출동요청을 여는 중…' : /[?&]r=/.test(q) ? '콜 진행 상황을 여는 중…' : /[?&]d=/.test(q) ? '기사 전용 화면을 여는 중…'
           : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
     document.getElementById('ldWhat').textContent = what;
     var ld = document.getElementById('ld'), app = document.getElementById('app');
-    function hide() { if (ld.className.indexOf('out') < 0) { ld.className = 'out'; setTimeout(function () { ld.style.display = 'none'; }, 400); } }
+    function hide() { if (ld.className.indexOf('out') < 0) { ld.className = 'out'; setTimeout(function () { ld.style.display = 'none'; netStop = true; }, 400); } }
     setTimeout(function () { document.getElementById('ldSlow').className = 'slow on'; ld.onclick = hide; }, 6000);   // 6초가 넘으면 안내 (누르면 닫힘)
     window.addEventListener('message', function (e) { if (e.data === 'k114ready') hide(); });              // 웹앱(v12.2~)이 첫 화면을 다 그리면 사라짐
     app.addEventListener('load', function () { setTimeout(hide, 8000); });                                 // 예전 버전 · 오류 대비

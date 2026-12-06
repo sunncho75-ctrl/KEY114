@@ -88,7 +88,7 @@
       }
       requestAnimationFrame(f);
     })();
-    var APP_URL = 'https://script.google.com/macros/s/AKfycbxsUyiWIZ7GTOb2r2gey5Qc7DobESNkVw9DCl8N5kEqgqeDsQBNFFUD2EDVjJ3UJwOKmQ/exec';
+    var APP_URL = 'https://script.google.com/macros/s/AKfycbwlTVDYBgVIsnrgyQwCVWQNVl7gy0AamMX76rTDWxhTs5thn-PB9fxeuDr07nl7l41vcA/exec';
     // 어떤 링크로 열었는지에 따라 문구
     var q = location.search, what = /[?&]j=/.test(q) ? '출동요청을 여는 중…' : /[?&]r=/.test(q) ? '콜 진행 상황을 여는 중…' : /[?&]d=/.test(q) ? '기사 전용 화면을 여는 중…'
           : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';

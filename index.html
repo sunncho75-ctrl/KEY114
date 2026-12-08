@@ -101,6 +101,12 @@
     setTimeout(hide, 30000);                                                                               // 무슨 일이 있어도 30초 뒤엔 걷어냄
     // 주소 뒤의 ?j=... 같은 값을 그대로 웹앱에 넘겨줌
     app.src = APP_URL + location.search;
+
+    // 무슨 일이 있어도 30초 뒤엔 걷어냄
+    // 주소 뒤의 ?j=... 같은 값을 그대로 웹앱에 넘겨줌
+    // 엣지 등이 예전 안내(만료된 임시 주소)를 저장해 404가 나지 않게, 열 때마다 시각을 붙임 (서버는 이 값을 무시함)
+    app.src = APP_URL + (location.search ? location.search + '&' : '?') + '_t=' + Date.now();
+    
   </script>
 </body>
 </html>

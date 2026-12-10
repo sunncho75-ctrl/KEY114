@@ -2,15 +2,16 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#0f2a5c">
   <title>전국24시 KEY114</title>
   <!-- 구글 서버와 미리 연결해 두기 (처음 열 때 조금 빨라짐) -->
   <link rel="preconnect" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com">
   <style>
-    html, body { margin:0; padding:0; height:100%; overflow:hidden; background:#fff; }
-    iframe { border:0; width:100%; height:100%; display:block; }
+    html, body { margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none; background:#fff; }
+    /* 2026-12-10 웹앱 칸을 화면에 고정 (갤럭시에서 키보드가 바깥 페이지를 밀어 올린 채 남아 위아래 스크롤이 막히던 문제) */
+    iframe { border:0; position:fixed; top:0; left:0; width:100%; height:100%; display:block; }
     /* v12.2 바로 뜨는 로딩 화면 — 웹앱이 다 뜨면 사라짐 */
     #ld { position:fixed; inset:0; z-index:9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
           background:#0f2a5c; color:#fff; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif; transition:opacity .35s; }
@@ -99,13 +100,25 @@
     window.addEventListener('message', function (e) { if (e.data === 'k114ready') hide(); });              // 웹앱(v12.2~)이 첫 화면을 다 그리면 사라짐
     app.addEventListener('load', function () { setTimeout(hide, 8000); });                                 // 예전 버전 · 오류 대비
     setTimeout(hide, 30000);                                                                               // 무슨 일이 있어도 30초 뒤엔 걷어냄
-    // 주소 뒤의 ?j=... 같은 값을 그대로 웹앱에 넘겨줌
-    app.src = APP_URL + location.search;
-
     // 무슨 일이 있어도 30초 뒤엔 걷어냄
     // 주소 뒤의 ?j=... 같은 값을 그대로 웹앱에 넘겨줌
     // 엣지 등이 예전 안내(만료된 임시 주소)를 저장해 404가 나지 않게, 열 때마다 시각을 붙임 (서버는 이 값을 무시함)
     app.src = APP_URL + (location.search ? location.search + '&' : '?') + '_t=' + Date.now();
+
+    // 2026-12-10 키보드가 올라왔다 내려가면 바깥 페이지를 맨 위 제자리로 돌려놓음 (갤럭시 크롬: 밀린 채 남으면 손가락 스크롤이 안 됨)
+    var fixT = 0;
+    function fixTop() {
+      clearTimeout(fixT);
+      fixT = setTimeout(function () {
+        if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) {
+          window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+        }
+      }, 120);
+    }
+    if (window.visualViewport) { visualViewport.addEventListener('resize', fixTop); visualViewport.addEventListener('scroll', fixTop); }
+    window.addEventListener('resize', fixTop);
+    window.addEventListener('scroll', fixTop);
+    window.addEventListener('message', function (e) { if (e.data === 'k114top') fixTop(); });
     
   </script>
 </body>

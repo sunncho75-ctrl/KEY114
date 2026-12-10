@@ -174,25 +174,30 @@
 
     // ── v16.4.0 앱 설치 안내: 안드로이드 = 「설치」 버튼으로 바로 · 아이폰 = 홈 화면에 추가 방법 · 이미 앱이면 안 보임 · 닫으면 7일 동안 안 보임 ──
     var deferred = null, ib = document.getElementById('ib'), ig = document.getElementById('ig');
-    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAnd = /android/i.test(navigator.userAgent);
     var forceIb = /[?&]install=1/.test(location.search), IBX = 'k114ibX' + (FIXED ? 'q' : '');
     if (FIXED) { document.querySelector('#ib .t').firstChild.textContent = '빠른 접수를 앱으로 설치'; document.querySelector('#ig h3').textContent = '📲 아이폰에 빠른 접수 앱 설치'; }
     function ibShow() {
       if (isApp) return;
       if (!forceIb && Number(lsGet(IBX) || 0) > Date.now()) return;
-      if (!deferred && !isIOS) return;
+      if (!deferred && !isIOS && !isAnd) return;   // PC는 크롬이 「설치 가능」을 알려 줄 때만
+      if (ibShow.d) return; ibShow.d = 1;
       setTimeout(function () { ib.className = 'on'; }, forceIb ? 300 : 4000);
     }
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; ibShow(); });
     window.addEventListener('appinstalled', function () { ib.className = ''; deferred = null; });
     document.getElementById('ibGo').onclick = function () {
       if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; ib.className = ''; }); }
-      else ig.className = 'on';
+      else { if (isAnd) {   // 크롬이 아직 「설치」를 허락하지 않았을 때 (안드로이드): 메뉴로 설치하는 방법 안내
+          document.querySelector('#ig h3').textContent = '📲 갤럭시에 ' + (FIXED ? '빠른 접수' : 'KEY114') + ' 앱 설치';
+          document.querySelector('#ig ol').innerHTML = '<li>크롬 오른쪽 위 <span class="sh">⋮</span> 를 누르세요</li><li><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 누르세요</li><li><b>「설치」</b>를 누르면 끝!</li>';
+          document.querySelector('#ig ol').insertAdjacentHTML('afterend', '<p style="margin:10px 0 0;font-size:13px;color:#64748b">삼성 인터넷이면 아래쪽 <b>☰</b> → <b>「현재 페이지 추가」</b> → <b>「홈 화면」</b></p>'); }
+        ig.className = 'on'; }
     };
     document.getElementById('ibX').onclick = function () { ib.className = ''; lsSet(IBX, String(Date.now() + 7 * 864e5)); };
     document.getElementById('igOk').onclick = function () { ig.className = ''; ib.className = ''; lsSet(IBX, String(Date.now() + 7 * 864e5)); };
     ig.onclick = function (e) { if (e.target === ig) ig.className = ''; };
-    if (isIOS) ibShow();
+    if (isIOS || isAnd) ibShow();   // v16.4.0 안드로이드도 크롬 신호를 기다리지 않고 띠를 보여 줌 (신호가 오면 [설치]가 바로 설치)
 
     // 2026-12-10 키보드가 올라왔다 내려가면 바깥 페이지를 맨 위 제자리로 돌려놓음 (갤럭시 크롬: 밀린 채 남으면 손가락 스크롤이 안 됨)
     var fixT = 0;

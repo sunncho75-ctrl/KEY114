@@ -1,0 +1,69 @@
+/* KEY114 v16.4.7 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
+ * · 앱 화면(구글 서버)이 「알림 받을 사람」이라고 알려 오면 → 알림 허용을 묻고(🔔 띠) → Firebase 등록 → 등록 정보를 앱 화면에 돌려줌 (앱 화면이 서버에 저장)
+ * · Firebase 프로그램은 화면이 다 뜬 뒤, 알림을 켠 휴대폰에서만 불러옴 → 앱 여는 속도에 영향 없음
+ * · 「나중에」를 누르면 7일 동안 안 물어봄 · 주소 뒤에 ?push=1 을 붙이면 바로 다시 물어봄 */
+(function () {
+  var CFG = { apiKey: 'AIzaSyBGfFh4lEDfiPLaP-gccjJRSe-H9lGi0-w', authDomain: 'key114-push.firebaseapp.com', projectId: 'key114-push',
+    storageBucket: 'key114-push.firebasestorage.app', messagingSenderId: '548951219470', appId: '1:548951219470:web:25f37f1dee7c14c904cb5f' };
+  var VAPID = 'BP3raWcgdhOp5z76GKwqsvgtojqymN7a6RWmWfG8hLwaapBS24fBE7qU8kcm8sUZlzx_M2Eo49RUzYmMmQaaJFc';
+  var FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
+  var ok = ('serviceWorker' in navigator) && ('Notification' in window) && ('PushManager' in window);   // 아이폰은 「홈 화면에 추가」로 설치한 앱에서만 true
+  var FIXED = window.K114_FIXED || '', PX = 'k114pushX' + FIXED.replace(/\W/g, '');
+  var appWin = null, appOrigin = '*', who = '', fbP = null, msg = null, busy = false;
+  function lsG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function okO(o) { return /^https:\/\/([\w-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(o); }
+  function loadFb() {
+    if (fbP) return fbP;
+    fbP = new Promise(function (res, rej) {
+      if (window.firebase && firebase.messaging) return res();
+      function add(src, cb) { var s = document.createElement('script'); s.src = src; s.onload = cb; s.onerror = function () { fbP = null; rej(new Error('Firebase를 불러오지 못함')); }; document.head.appendChild(s); }
+      add(FB + 'firebase-app-compat.js', function () { add(FB + 'firebase-messaging-compat.js', res); });
+    });
+    return fbP;
+  }
+  function swReady() {   // 감싸기 페이지가 서비스 워커를 3초 뒤에 등록하므로, 아직이면 여기서 등록
+    return navigator.serviceWorker.getRegistration().then(function (r) { return r || navigator.serviceWorker.register(window.K114_SW || 'sw.js'); })
+      .then(function () { return navigator.serviceWorker.ready; });
+  }
+  function show(d) { swReady().then(function (reg) { reg.showNotification(d.title || 'KEY114', { body: d.body || '', icon: 'icons/icon-192.png', tag: d.tag || undefined, renotify: !!d.tag, data: { q: d.q || '' } }); }); }
+  function token() {
+    return loadFb().then(function () {
+      if (!firebase.apps.length) firebase.initializeApp(CFG);
+      if (!msg) { msg = firebase.messaging(); msg.onMessage(function (p) { show((p && p.data) || {}); }); }   // 앱을 보고 있을 때 온 알림도 띄움
+      return swReady();
+    }).then(function (reg) { return msg.getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg }); });
+  }
+  function run() {
+    if (busy) return; busy = true;
+    token().then(function (t) { busy = false; if (t && appWin) try { appWin.postMessage({ k114push: t }, appOrigin); } catch (e) {} })
+      .catch(function (e) { busy = false; try { console.warn('KEY114 알림 등록 실패', e); } catch (_) {} });
+  }
+  function bar() {
+    if (document.getElementById('pb') || Notification.permission !== 'default') return;
+    var ib = document.getElementById('ib'); if (ib && /\bon\b/.test(ib.className)) return;   // 앱 설치 띠가 떠 있으면 이번엔 안 띄움 (겹치지 않게)
+    var b = document.createElement('div'); b.id = 'pb';
+    b.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));z-index:11;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;background:#fff;color:#0f2a5c;border:2px solid #f7c948;border-radius:14px;box-shadow:0 8px 28px #0007;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+    var t = who === 'drv' ? '출동요청을 알림으로 바로 받으세요' : '새 콜 · 바통 터치를 알림으로 받으세요';
+    b.innerHTML = '<div style="font-size:26px;line-height:1">🔔</div><div style="flex:1;font-size:14px;font-weight:700;line-height:1.35">' + t
+      + '<small style="display:block;font-weight:500;opacity:.8;font-size:12px">문자보다 빨라요 · 고객 번호는 알림에 안 보여요</small></div>'
+      + '<button id="pbGo" style="border:0;background:#f7c948;color:#0f2a5c;font-weight:800;font-size:14px;border-radius:10px;padding:9px 12px;white-space:nowrap">알림 켜기</button>'
+      + '<button id="pbX" aria-label="나중에" style="border:0;background:none;color:#64748b;font-size:20px;padding:4px 6px">✕</button>';
+    document.body.appendChild(b);
+    document.getElementById('pbGo').onclick = function () {
+      var done = function (p) { if (b.parentNode) b.parentNode.removeChild(b); if (p === 'granted') run(); else lsS(PX, String(Date.now() + 7 * 864e5)); };
+      try { var r = Notification.requestPermission(done); if (r && r.then) r.then(done); } catch (e) { done('default'); }
+    };
+    document.getElementById('pbX').onclick = function () { if (b.parentNode) b.parentNode.removeChild(b); lsS(PX, String(Date.now() + 7 * 864e5)); };
+  }
+  window.addEventListener('message', function (e) {
+    if (!e.data || !e.data.k114pushCtx || !okO(e.origin)) return;
+    appWin = e.source; appOrigin = e.origin; who = String(e.data.k114pushCtx);
+    if (!ok) return;
+    var p = Notification.permission;
+    if (p === 'granted') return run();   // 이미 허용: 조용히 등록 정보만 새로 고침
+    if (p === 'denied') return;          // 막아 둔 휴대폰은 묻지 않음 (휴대폰 설정에서 직접 풀어야 함)
+    if (Number(lsG(PX) || 0) > Date.now() && !/[?&]push=1/.test(location.search)) return;
+    setTimeout(bar, 2500);
+  });
+})();

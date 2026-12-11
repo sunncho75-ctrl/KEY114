@@ -117,7 +117,7 @@
       }
       requestAnimationFrame(f);
     })();
-    var APP_URL = window.K114_APP_URL;                       // 배포 주소는 config.js 한 곳에서 (기사용 · 빠른 접수용 공통)
+    var APP_URL = window.K114_APP_URL || 'https://script.google.com/macros/s/AKfycbwd7K31b-EkMMb0rEryetzDNqNOxe1y1yBfkzUuv6-PAyGQVsd3VG_zcRikCz1UtIZKiA/exec';   // config.js를 못 읽었을 때(GitHub 반영 중 등) 대비 예비 주소                       // 배포 주소는 config.js 한 곳에서 (기사용 · 빠른 접수용 공통)
     var FIXED = window.K114_FIXED || '';                      // 빠른 접수 전용 앱(q 폴더)은 늘 ?q=1
     // ── v16.4.0 설치형 앱: 앱 아이콘(?app=1)으로 열면 이 휴대폰의 「내 화면」으로 ──
     //   기사 전용(d) · 빠른 접수(q) · 관리자 화면을 기억해 두었다가 그대로 엶 · 문자 링크(j · r)는 기억하지 않음 (그 콜만 보는 링크라서)
@@ -179,7 +179,8 @@
     //   기사 앱 주소(/KEY114/)에서 관리자 · 빠른 접수 화면을 열고 있으면, [설치]는 그 화면 전용 앱 주소로 보내 줌
     var GOTO = '';
     if (!FIXED) { var sp = new URLSearchParams(location.search);
-      if (sp.has('q')) { NM = '빠른 접수'; GOTO = '/KEY114Q/?install=1'; }
+      if (sp.get('d')) {}   // 기사 토큰이 있으면 늘 기사 앱 (q=1이 같이 붙어 있어도)
+      else if (sp.has('q')) { NM = '빠른 접수'; GOTO = '/KEY114Q/?install=1'; }
       else if (!/(^|&)(d|j|r|join|intro|demo)=?/.test(sp.toString())) { NM = '관리자'; GOTO = '/KEY114A/?install=1'; } }
     if (GOTO) IBX += 'G';   // 기사 주소(/KEY114/)에서 관리자 · 빠른 접수 안내를 닫아도 기사 앱 안내는 따로 나오게
     document.querySelector('#ib .t').firstChild.textContent = NM + (NM === 'KEY114' ? '를' : ' 앱으로') + (NM === 'KEY114' ? ' 앱으로 설치' : ' 설치');

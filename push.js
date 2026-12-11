@@ -1,4 +1,4 @@
-/* KEY114 v16.4.8 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
+/* KEY114 v16.4.9 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
  * · 앱 화면(구글 서버)이 「알림 받을 사람」이라고 알려 오면 → 알림 허용을 묻고(🔔 띠) → Firebase 등록 → 등록 정보를 앱 화면에 돌려줌 (앱 화면이 서버에 저장)
  * · Firebase 프로그램은 화면이 다 뜬 뒤, 알림을 켠 휴대폰에서만 불러옴 → 앱 여는 속도에 영향 없음
  * · 「나중에」를 누르면 7일 동안 안 물어봄 · 주소 뒤에 ?push=1 을 붙이면 바로 다시 물어봄 */
@@ -39,11 +39,12 @@
     }).then(function (reg) { return msg.getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg }); });
   }
   // v16.4.8 앱 화면에 이 휴대폰의 알림 상태를 알려 줌 → 기사 머리글 「알림 켜짐 · 알림 켜기 · 앱 설치」
-  function state(s) { if (appWin) try { appWin.postMessage({ k114pushState: s }, appOrigin); } catch (e) {} }
+  var lastErr = '';
+  function state(s, err) { if (appWin) try { appWin.postMessage({ k114pushState: s, perm: ('Notification' in window) ? Notification.permission : 'none', err: String(err || (s === 'err' ? lastErr : '') || '').slice(0, 200) }, appOrigin); } catch (e) {} }   // v16.4.9 허용 상태 · 오류 내용도 같이 (원인 확인용)
   function run() {
     if (busy) return; busy = true;
     token().then(function (t) { busy = false; if (t && appWin) try { appWin.postMessage({ k114push: t }, appOrigin); } catch (e) {} state(t ? 'on' : 'err'); })
-      .catch(function (e) { busy = false; state('err'); try { console.warn('KEY114 알림 등록 실패', e); } catch (_) {} });
+      .catch(function (e) { busy = false; lastErr = (e && (e.code || '') + ' ' + (e.message || e)) || '알 수 없는 오류'; state('err', lastErr); try { console.warn('KEY114 알림 등록 실패', e); } catch (_) {} });
   }
   // 알림 허용 묻기 (띠의 「알림 켜기」 · 앱 머리글의 「알림 켜기」 공통) · 4초 안에 허용 창 답이 없으면 설정 방법 안내
   function ask(after) {

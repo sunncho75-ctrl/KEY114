@@ -130,7 +130,7 @@
       if (FIXED) { var f = new URLSearchParams(location.search); f.delete('app'); f.delete('q'); var rest = f.toString(); history.replaceState(null, '', FIXED + (rest ? '&' + rest : '')); return; }   // 빠른 접수 앱: 기억하지 않고 늘 빠른 접수
       var p = new URLSearchParams(location.search), d = p.get('d');
       if (p.get('app') === '1') { p.delete('app'); if (!p.toString()) { var h = lsGet(HOME_K); history.replaceState(null, '', homeSearch(h) || '?find=1'); } }   // v16.5.1 기억이 없으면 관리자 로그인 대신 「내 기사 화면 찾기」
-      else if (d) lsSet(HOME_K, d);
+      else if (d && (isApp || !lsGet(HOME_K))) lsSet(HOME_K, d);   // v16.5.2 브라우저로 연 다른 기사 링크(관리자가 확인차 연 링크 등)가 이 휴대폰의 「내 화면」을 덮어쓰지 않게 · 앱 안에서 열거나 아직 기억이 없을 때만
       else if (isApp && !location.search) { var h2 = lsGet(HOME_K); history.replaceState(null, '', homeSearch(h2) || '?find=1'); }   // 설치한 기사 앱은 관리자 로그인을 열지 않음 (관리자는 KEY114A)   // 기사 앱(KEY114)은 기사 전용 화면만 기억 · 관리자 · 빠른 접수는 각자 앱(KEY114A · KEY114Q)
     })();
     // 어떤 링크로 열었는지에 따라 문구
@@ -148,6 +148,7 @@
         var h = String(e.data.k114home).replace(/[^a-zA-Z0-9]/g, '').slice(0, 64), cur = lsGet(HOME_K);
         if (!h) return;
         if (h === 'admin' || h === 'q') return;   // 관리자 · 빠른 접수는 따로 설치하는 앱이라 기사 앱에는 기억하지 않음
+        if (!isApp && cur && cur !== h && !e.data.k114nav) return;   // v16.5.2 브라우저에서 연 다른 기사 화면은 기억하지 않음 (「내 기사 화면 찾기」로 찾은 경우는 예외)
         lsSet(HOME_K, h);
       }
       if (e.data && e.data.k114nav && okOrigin(e.origin) && !FIXED) {   // v16.5.1 「내 기사 화면 찾기」 → 찾은 기사 화면 · 가입 신청으로 이동

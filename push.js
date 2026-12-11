@@ -1,14 +1,18 @@
-/* KEY114 v16.4.7 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
+/* KEY114 v16.4.7b 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
  * · 앱 화면(구글 서버)이 「알림 받을 사람」이라고 알려 오면 → 알림 허용을 묻고(🔔 띠) → Firebase 등록 → 등록 정보를 앱 화면에 돌려줌 (앱 화면이 서버에 저장)
  * · Firebase 프로그램은 화면이 다 뜬 뒤, 알림을 켠 휴대폰에서만 불러옴 → 앱 여는 속도에 영향 없음
  * · 「나중에」를 누르면 7일 동안 안 물어봄 · 주소 뒤에 ?push=1 을 붙이면 바로 다시 물어봄 */
 (function () {
   var CFG = { apiKey: 'AIzaSyBGfFh4lEDfiPLaP-gccjJRSe-H9lGi0-w', authDomain: 'key114-push.firebaseapp.com', projectId: 'key114-push',
     storageBucket: 'key114-push.firebasestorage.app', messagingSenderId: '548951219470', appId: '1:548951219470:web:25f37f1dee7c14c904cb5f' };
+  // v16.4.7b 앱마다 Firebase 앱을 따로 (같은 휴대폰에 기사 · 관리자 · 빠른 접수 앱이 같이 있어도 알림 등록이 서로 지워지지 않게)
+  var APP_IDS = { '': '1:548951219470:web:25f37f1dee7c14c904cb5f', a: '1:548951219470:web:3f571a284833c62504cb5f', q: '1:548951219470:web:dec0ac3a864acddd04cb5f' };
   var VAPID = 'BP3raWcgdhOp5z76GKwqsvgtojqymN7a6RWmWfG8hLwaapBS24fBE7qU8kcm8sUZlzx_M2Eo49RUzYmMmQaaJFc';
   var FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
   var ok = ('serviceWorker' in navigator) && ('Notification' in window) && ('PushManager' in window);   // 아이폰은 「홈 화면에 추가」로 설치한 앱에서만 true
   var FIXED = window.K114_FIXED || '', PX = 'k114pushX' + FIXED.replace(/\W/g, '');
+  var KIND = /a=1/.test(FIXED) ? 'a' : /q=1/.test(FIXED) ? 'q' : '';
+  CFG.appId = APP_IDS[KIND];
   var appWin = null, appOrigin = '*', who = '', fbP = null, msg = null, busy = false;
   function lsG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsS(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -29,8 +33,8 @@
   function show(d) { swReady().then(function (reg) { reg.showNotification(d.title || 'KEY114', { body: d.body || '', icon: 'icons/icon-192.png', tag: d.tag || undefined, renotify: !!d.tag, data: { q: d.q || '' } }); }); }
   function token() {
     return loadFb().then(function () {
-      if (!firebase.apps.length) firebase.initializeApp(CFG);
-      if (!msg) { msg = firebase.messaging(); msg.onMessage(function (p) { show((p && p.data) || {}); }); }   // 앱을 보고 있을 때 온 알림도 띄움
+      var app = null; try { app = firebase.app('k114' + KIND); } catch (e) { app = firebase.initializeApp(CFG, 'k114' + KIND); }
+      if (!msg) { msg = firebase.messaging(app); msg.onMessage(function (p) { show((p && p.data) || {}); }); }   // 앱을 보고 있을 때 온 알림도 띄움
       return swReady();
     }).then(function (reg) { return msg.getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg }); });
   }

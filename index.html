@@ -129,12 +129,13 @@
     (function () {
       if (FIXED) { var f = new URLSearchParams(location.search); f.delete('app'); f.delete('q'); var rest = f.toString(); history.replaceState(null, '', FIXED + (rest ? '&' + rest : '')); return; }   // 빠른 접수 앱: 기억하지 않고 늘 빠른 접수
       var p = new URLSearchParams(location.search), d = p.get('d');
-      if (p.get('app') === '1') { p.delete('app'); if (!p.toString()) { var h = lsGet(HOME_K); history.replaceState(null, '', homeSearch(h) || location.pathname); } }
-      else if (d) lsSet(HOME_K, d);   // 기사 앱(KEY114)은 기사 전용 화면만 기억 · 관리자 · 빠른 접수는 각자 앱(KEY114A · KEY114Q)
+      if (p.get('app') === '1') { p.delete('app'); if (!p.toString()) { var h = lsGet(HOME_K); history.replaceState(null, '', homeSearch(h) || '?find=1'); } }   // v16.5.1 기억이 없으면 관리자 로그인 대신 「내 기사 화면 찾기」
+      else if (d) lsSet(HOME_K, d);
+      else if (isApp && !location.search) { var h2 = lsGet(HOME_K); history.replaceState(null, '', homeSearch(h2) || '?find=1'); }   // 설치한 기사 앱은 관리자 로그인을 열지 않음 (관리자는 KEY114A)   // 기사 앱(KEY114)은 기사 전용 화면만 기억 · 관리자 · 빠른 접수는 각자 앱(KEY114A · KEY114Q)
     })();
     // 어떤 링크로 열었는지에 따라 문구
     var q = location.search, what = /[?&]j=/.test(q) ? '출동요청을 여는 중…' : /[?&]r=/.test(q) ? '콜 진행 상황을 여는 중…' : /[?&]d=/.test(q) ? '기사 전용 화면을 여는 중…'
-          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : /[?&]a=1/.test(q) ? '관리자 화면을 여는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
+          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : /[?&]a=1/.test(q) ? '관리자 화면을 여는 중…' : /[?&]find/.test(q) ? '기사 화면을 찾는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
     document.getElementById('ldWhat').textContent = what;
     var ld = document.getElementById('ld'), app = document.getElementById('app');
     function hide() { if (ld.className.indexOf('out') < 0) { ld.className = 'out'; setTimeout(function () { ld.style.display = 'none'; netStop = true; }, 400); } }
@@ -148,6 +149,10 @@
         if (!h) return;
         if (h === 'admin' || h === 'q') return;   // 관리자 · 빠른 접수는 따로 설치하는 앱이라 기사 앱에는 기억하지 않음
         lsSet(HOME_K, h);
+      }
+      if (e.data && e.data.k114nav && okOrigin(e.origin) && !FIXED) {   // v16.5.1 「내 기사 화면 찾기」 → 찾은 기사 화면 · 가입 신청으로 이동
+        var nq = String(e.data.k114nav);
+        if (/^\?(d=[A-Za-z0-9]{6,64}|join=1)$/.test(nq)) location.replace(location.pathname + nq);
       }
     });
     app.addEventListener('load', function () { setTimeout(hide, 8000); });                                 // 예전 버전 · 오류 대비

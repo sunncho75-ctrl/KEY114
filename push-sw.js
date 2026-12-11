@@ -1,4 +1,4 @@
-/* KEY114 v16.4.7b 푸시 알림 받기 (서비스 워커 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q의 sw.js가 불러 씀)
+/* KEY114 v16.5.0 푸시 알림 받기 (서비스 워커 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q의 sw.js가 불러 씀)
  * · 앱이 꺼져 있어도 알림을 띄우고, 알림을 누르면 그 앱의 해당 화면(콜 링크 · 내 화면)을 엶 */
 self.addEventListener('notificationclick', function (e) {
   var d = (e.notification && e.notification.data) || {};
@@ -21,5 +21,5 @@ firebase.initializeApp({ apiKey: 'AIzaSyBGfFh4lEDfiPLaP-gccjJRSe-H9lGi0-w', auth
 firebase.messaging().onBackgroundMessage(function (p) {
   var d = (p && p.data) || {};
   return self.registration.showNotification(d.title || 'KEY114', { body: d.body || '', icon: self.registration.scope + 'icons/icon-192.png',
-    tag: d.tag || undefined, renotify: !!d.tag, data: { q: d.q || '' } });
+    tag: d.tag || undefined, renotify: !!d.tag && d.silent !== '1', silent: d.silent === '1', data: { q: d.q || '' } });   // v16.5.0 조용히 = 소리 · 진동 없이
 });

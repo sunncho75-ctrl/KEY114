@@ -1,4 +1,4 @@
-/* KEY114 v16.4.9 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
+/* KEY114 v16.5.0 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
  * · 앱 화면(구글 서버)이 「알림 받을 사람」이라고 알려 오면 → 알림 허용을 묻고(🔔 띠) → Firebase 등록 → 등록 정보를 앱 화면에 돌려줌 (앱 화면이 서버에 저장)
  * · Firebase 프로그램은 화면이 다 뜬 뒤, 알림을 켠 휴대폰에서만 불러옴 → 앱 여는 속도에 영향 없음
  * · 「나중에」를 누르면 7일 동안 안 물어봄 · 주소 뒤에 ?push=1 을 붙이면 바로 다시 물어봄 */
@@ -12,6 +12,7 @@
   var ok = ('serviceWorker' in navigator) && ('Notification' in window) && ('PushManager' in window);   // 아이폰은 「홈 화면에 추가」로 설치한 앱에서만 true
   var FIXED = window.K114_FIXED || '', PX = 'k114pushX' + FIXED.replace(/\W/g, '');
   var KIND = /a=1/.test(FIXED) ? 'a' : /q=1/.test(FIXED) ? 'q' : '';
+  var OFFK = 'k114pushOff' + KIND;   // v16.5.0 「내 알림」에서 끈 휴대폰 (다시 켤 때까지 등록하지 않음)
   CFG.appId = APP_IDS[KIND];
   var appWin = null, appOrigin = '*', who = '', fbP = null, msg = null, busy = false;
   function lsG(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -30,7 +31,7 @@
     return navigator.serviceWorker.getRegistration().then(function (r) { return r || navigator.serviceWorker.register(window.K114_SW || 'sw.js'); })
       .then(function () { return navigator.serviceWorker.ready; });
   }
-  function show(d) { swReady().then(function (reg) { reg.showNotification(d.title || 'KEY114', { body: d.body || '', icon: 'icons/icon-192.png', tag: d.tag || undefined, renotify: !!d.tag, data: { q: d.q || '' } }); }); }
+  function show(d) { swReady().then(function (reg) { reg.showNotification(d.title || 'KEY114', { body: d.body || '', icon: 'icons/icon-192.png', tag: d.tag || undefined, renotify: !!d.tag && d.silent !== '1', silent: d.silent === '1', data: { q: d.q || '' } }); }); }
   function token() {
     return loadFb().then(function () {
       var app = null; try { app = firebase.app('k114' + KIND); } catch (e) { app = firebase.initializeApp(CFG, 'k114' + KIND); }
@@ -87,12 +88,16 @@
   }
   // 설정에서 알림을 켜고 앱으로 돌아오면 바로 등록
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && ok && appWin && Notification.permission === 'granted') { var pb = document.getElementById('pb'), ph = document.getElementById('ph'); if (pb) pb.parentNode.removeChild(pb); if (ph) ph.parentNode.removeChild(ph); run(); }
+    if (!document.hidden && ok && appWin && Notification.permission === 'granted' && lsG(OFFK) !== '1') { var pb = document.getElementById('pb'), ph = document.getElementById('ph'); if (pb) pb.parentNode.removeChild(pb); if (ph) ph.parentNode.removeChild(ph); run(); }
   });
   window.addEventListener('message', function (e) {
     if (!e.data || !okO(e.origin)) return;
     if (e.data.k114installAsk) { var g = document.getElementById('ibGo'); if (g) g.click(); return; }   // v16.4.8 머리글 「앱 설치」 → 설치 (또는 설치 방법 안내)
+    if (e.data.k114pushOffAsk) { appWin = e.source; appOrigin = e.origin; lsS(OFFK, '1');   // v16.5.0 「내 알림」 스위치 끄기 → 서버 등록에서 뺌
+      if (ok && Notification.permission === 'granted') token().then(function (t) { if (t && appWin) try { appWin.postMessage({ k114pushOff: t }, appOrigin); } catch (x) {} }).catch(function () {});
+      return state('mute'); }
     if (e.data.k114pushAsk) { appWin = e.source; appOrigin = e.origin; if (!ok) return state('app');   // v16.4.8 머리글 「알림 켜기」
+      try { localStorage.removeItem(OFFK); } catch (x) {}
       var pb = document.getElementById('pb'); if (pb) pb.parentNode.removeChild(pb);
       if (Notification.permission === 'granted') return run(); if (Notification.permission === 'denied') { state('blocked'); return help(); }
       return ask(); }
@@ -104,7 +109,7 @@
     var inApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
     if (mob && !inApp) return state('app');
     var p = Notification.permission;
-    if (p === 'granted') return run();   // 이미 허용: 조용히 등록 정보만 새로 고침
+    if (p === 'granted') return lsG(OFFK) === '1' ? state('mute') : run();   // 이미 허용: 조용히 등록 정보만 새로 고침 · 「내 알림」에서 껐으면 꺼짐 그대로
     if (p === 'denied') return state('blocked');   // 막아 둔 휴대폰은 묻지 않음 (휴대폰 설정에서 직접 풀어야 함)
     state('off');
     if (Number(lsG(PX) || 0) > Date.now() && !/[?&]push=1/.test(location.search)) return;

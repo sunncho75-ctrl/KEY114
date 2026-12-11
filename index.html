@@ -35,14 +35,14 @@
     #ld .slow.on { opacity:1; }
     @keyframes run { 0% { transform:translateX(-110%); } 100% { transform:translateX(260%); } }
     /* v16.4.0 앱 설치 안내 (위에서 내려오는 얇은 띠 · 닫으면 7일 동안 안 보임) */
-    #ib { position:fixed; left:8px; right:8px; top:calc(8px + env(safe-area-inset-top)); z-index:8; display:none; align-items:center; gap:10px; padding:10px 10px 10px 12px;
+    #ib { position:fixed; left:8px; right:8px; top:calc(8px + env(safe-area-inset-top)); z-index:11; display:none; align-items:center; gap:10px; padding:10px 10px 10px 12px;
           background:#0f2a5c; color:#fff; border-radius:14px; box-shadow:0 6px 20px #0004; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif; }
     #ib.on { display:flex; }
     #ib img { width:36px; height:36px; border-radius:9px; flex:none; }
     #ib .t { flex:1; font-size:14px; font-weight:700; line-height:1.35; } #ib .t small { display:block; font-weight:500; opacity:.8; font-size:12px; }
     #ib .go { border:0; background:#f7c948; color:#0f2a5c; font-weight:800; font-size:14px; border-radius:10px; padding:9px 12px; }
     #ib .x { border:0; background:none; color:#fff; font-size:20px; padding:4px 6px; opacity:.7; }
-    #ig { position:fixed; inset:0; z-index:10; background:#0f172acc; display:none; align-items:flex-end; justify-content:center; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+    #ig { position:fixed; inset:0; z-index:12; background:#0f172acc; display:none; align-items:flex-end; justify-content:center; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
     #ig.on { display:flex; }
     #ig .s { background:#fff; color:#0f172a; width:100%; max-width:520px; border-radius:20px 20px 0 0; padding:20px 18px calc(22px + env(safe-area-inset-bottom)); }
     #ig h3 { margin:0 0 12px; font-size:19px; } #ig ol { margin:0; padding-left:22px; font-size:16px; line-height:2; } #ig b { color:#1d5fd6; }
@@ -172,7 +172,7 @@
     // ── v16.4.0 앱 설치 안내: 안드로이드 = 「설치」 버튼으로 바로 · 아이폰 = 홈 화면에 추가 방법 · 이미 앱이면 안 보임 · 닫으면 7일 동안 안 보임 ──
     var deferred = null, ib = document.getElementById('ib'), ig = document.getElementById('ig');
     var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAnd = /android/i.test(navigator.userAgent);
-    var forceIb = /[?&]install=1/.test(location.search), IBX = 'k114ibX' + (FIXED ? 'q' : '');
+    var forceIb = /[?&]install=1/.test(location.search), IBX = 'k114ibX' + (FIXED ? FIXED.replace(/\W/g, '') : '');   // 앱마다 따로 (빠른 접수에서 닫아도 관리자 앱 안내는 나오게)
     var NM = window.K114_NAME || 'KEY114';   // 이 페이지에서 설치되는 앱 이름 (기사 · 관리자 · 빠른 접수)
     // v16.4.0 앱 3개: 기사 = KEY114 · 관리자 = KEY114A · 빠른 접수 = KEY114Q (주소가 달라야 휴대폰에 아이콘이 따로 생김)
     //   기사 앱 주소(/KEY114/)에서 관리자 · 빠른 접수 화면을 열고 있으면, [설치]는 그 화면 전용 앱 주소로 보내 줌

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0f2a5c">
+  <title>KEY114 빠른 접수</title>
+  <!-- v16.4.0 설치형 앱(PWA) -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="KEY114 접수">
+  <!-- 구글 서버와 미리 연결해 두기 (처음 열 때 조금 빨라짐) -->
+  <link rel="preconnect" href="https://script.google.com">
+  <link rel="preconnect" href="https://script.googleusercontent.com">
+  <style>
+    html, body { margin:0; padding:0; height:100%; overflow:hidden; overscroll-behavior:none; background:#fff; }
+    /* 2026-12-10 웹앱 칸을 화면에 고정 (갤럭시에서 키보드가 바깥 페이지를 밀어 올린 채 남아 위아래 스크롤이 막히던 문제) */
+    iframe { border:0; position:fixed; top:0; left:0; width:100%; height:100%; display:block; }
+    /* v12.2 바로 뜨는 로딩 화면 — 웹앱이 다 뜨면 사라짐 */
+    #ld { position:fixed; inset:0; z-index:9; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+          background:#0f2a5c; color:#fff; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif; transition:opacity .35s; }
+    #ld.out { opacity:0; pointer-events:none; }
+    /* 전국 기사 네트워크: 열쇠(콜)가 소개기사 → 출동기사 · 출동수익 · 돈이 출동기사 → 소개기사 · 소개비 */
+    #net { width:200px; height:253px; display:block; margin-bottom:-6px; }
+    #ld .nm { font-size:22px; font-weight:800; letter-spacing:-.3px; }
+    #ld .nm b { color:#f7c948; }
+    #ld .what { font-size:15px; font-weight:600; opacity:.9; }
+    #ld .bar { width:180px; height:5px; border-radius:5px; background:#ffffff26; overflow:hidden; }
+    #ld .bar i { display:block; height:100%; width:40%; border-radius:5px; background:#f7c948; animation:run 1.2s ease-in-out infinite; }
+    #ld .slow { font-size:13px; opacity:0; transition:opacity .4s; text-align:center; line-height:1.6; max-width:260px; color:#dbe4f5; }
+    #ld .slow.on { opacity:1; }
+    @keyframes run { 0% { transform:translateX(-110%); } 100% { transform:translateX(260%); } }
+    /* v16.4.0 앱 설치 안내 (위에서 내려오는 얇은 띠 · 닫으면 7일 동안 안 보임) */
+    #ib { position:fixed; left:8px; right:8px; top:calc(8px + env(safe-area-inset-top)); z-index:8; display:none; align-items:center; gap:10px; padding:10px 10px 10px 12px;
+          background:#0f2a5c; color:#fff; border-radius:14px; box-shadow:0 6px 20px #0004; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif; }
+    #ib.on { display:flex; }
+    #ib img { width:36px; height:36px; border-radius:9px; flex:none; }
+    #ib .t { flex:1; font-size:14px; font-weight:700; line-height:1.35; } #ib .t small { display:block; font-weight:500; opacity:.8; font-size:12px; }
+    #ib .go { border:0; background:#f7c948; color:#0f2a5c; font-weight:800; font-size:14px; border-radius:10px; padding:9px 12px; }
+    #ib .x { border:0; background:none; color:#fff; font-size:20px; padding:4px 6px; opacity:.7; }
+    #ig { position:fixed; inset:0; z-index:10; background:#0f172acc; display:none; align-items:flex-end; justify-content:center; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif; }
+    #ig.on { display:flex; }
+    #ig .s { background:#fff; color:#0f172a; width:100%; max-width:520px; border-radius:20px 20px 0 0; padding:20px 18px calc(22px + env(safe-area-inset-bottom)); }
+    #ig h3 { margin:0 0 12px; font-size:19px; } #ig ol { margin:0; padding-left:22px; font-size:16px; line-height:2; } #ig b { color:#1d5fd6; }
+    #ig .sh { display:inline-block; border:1.5px solid #1d5fd6; border-radius:6px; padding:0 6px; font-size:14px; color:#1d5fd6; }
+    #ig .ok { margin-top:14px; width:100%; border:0; background:#0f2a5c; color:#fff; font-weight:800; font-size:16px; border-radius:12px; padding:13px; }
+    #pf { position:fixed; right:8px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:8; background:#000c; color:#fff; font:12px/1.4 monospace; padding:6px 8px; border-radius:8px; display:none; white-space:pre; }
+  </style>
+</head>
+<body>
+  <div id="ld">
+    <svg id="net" viewBox="0 0 170 215" aria-hidden="true"></svg>
+    <div class="nm">전국24시 <b>KEY114</b></div>
+    <div class="what" id="ldWhat">불러오는 중…</div>
+    <div class="bar"><i></i></div>
+    <div class="slow" id="ldSlow">처음 열 때는 조금 걸릴 수 있어요.<br>잠시만 기다려 주세요.</div>
+  </div>
+  <iframe id="app" allow="clipboard-write; camera; geolocation; autoplay"></iframe>
+  <div id="ib"><img src="icons/icon-192.png" alt=""><div class="t">KEY114를 앱으로 설치<small>홈 화면에서 바로 열려요</small></div><button class="go" id="ibGo">설치</button><button class="x" id="ibX" aria-label="닫기">✕</button></div>
+  <div id="ig"><div class="s"><h3>📲 아이폰에 KEY114 앱 설치</h3><ol><li>사파리 아래쪽 <span class="sh">공유 ⬆︎</span> 버튼을 누르세요</li><li>목록을 올려 <b>「홈 화면에 추가」</b>를 누르세요</li><li>오른쪽 위 <b>「추가」</b>를 누르면 끝!</li></ol><button class="ok" id="igOk">알겠어요</button></div></div>
+  <div id="pf"></div>
+  <script src="../config.js"></script>
+  <script>window.K114_FIXED = '?q=1'; window.K114_SW = '../sw.js';</script>
+  <script>
+    // ── 전국 네트워크 움직임 (그림 파일 없음 · 로딩 화면이 사라지면 멈춤) ──
+    var netStop = false;
+    (function () {
+      var P = [[62,38],[48,46],[70,56],[94,30],[126,36],[100,58],[80,80],[74,98],[116,82],[142,100],[118,112],[62,118],[52,148],[142,128],[128,150],[108,144],[36,170],[82,156],[54,200]];
+      var sv = document.getElementById('net'), ns = 'http://www.w3.org/2000/svg';
+      function E(t, a) { var e = document.createElementNS(ns, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+      P.forEach(function (p, i) {
+        P.map(function (q, j) { return [j, Math.hypot(p[0] - q[0], p[1] - q[1])]; }).filter(function (x) { return x[0] !== i; })
+          .sort(function (a, b) { return a[1] - b[1]; }).slice(0, 2)
+          .forEach(function (x) { sv.appendChild(E('line', { x1: p[0], y1: p[1], x2: P[x[0]][0], y2: P[x[0]][1], stroke: '#ffffff26', 'stroke-width': 1 })); });
+      });
+      var ln = E('line', { stroke: '#f7c948', 'stroke-width': 1.6, 'stroke-dasharray': '3 3', opacity: 0 }); sv.appendChild(ln);
+      var dots = P.map(function (p) { var c = E('circle', { cx: p[0], cy: p[1], r: 3.2, fill: '#9fb4dd' }); sv.appendChild(c); return c; });
+      var ra = E('circle', { r: 9, fill: 'none', stroke: '#f7c948', 'stroke-width': 2, opacity: 0 }), rb = E('circle', { r: 9, fill: 'none', stroke: '#5dcaa5', 'stroke-width': 2, opacity: 0 });
+      var ta = E('text', { fill: '#f7c948', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle', opacity: 0 }), tb = E('text', { fill: '#5dcaa5', 'font-size': 11, 'font-weight': 700, 'text-anchor': 'middle', opacity: 0 });
+      ta.textContent = '소개비'; tb.textContent = '출동수익'; [ra, rb, ta, tb].forEach(function (e) { sv.appendChild(e); });
+      var k = E('g', { opacity: 0 });
+      k.innerHTML = '<circle cx="0" cy="0" r="4" fill="none" stroke="#f7c948" stroke-width="2"/><rect x="3.5" y="-1.2" width="10" height="2.4" fill="#f7c948"/><rect x="10" y="1" width="1.8" height="3" fill="#f7c948"/>';
+      sv.appendChild(k);
+      // 돈(₩): 출동기사 → 소개기사
+      var mo = E('g', { opacity: 0 });
+      mo.innerHTML = '<circle r="6.5" fill="#5dcaa5"/><text y="3.5" text-anchor="middle" font-size="9" font-weight="700" fill="#0f2a5c">₩</text>';
+      sv.appendChild(mo);
+      // 순서: ① 열쇠 이동(소개기사 → 출동기사) ② 출동수익 ③ 돈 이동(출동기사 → 소개기사) ④ 소개비 · 한 바퀴 3.8초
+      var a = 0, b = 14, t0 = 0, D = 3800;
+      function pick() {
+        a = Math.floor(Math.random() * P.length);
+        do { b = Math.floor(Math.random() * P.length); } while (b === a || Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]) < 70);
+        ra.setAttribute('cx', P[a][0]); ra.setAttribute('cy', P[a][1]); rb.setAttribute('cx', P[b][0]); rb.setAttribute('cy', P[b][1]);
+        ta.setAttribute('x', P[a][0]); ta.setAttribute('y', P[a][1] - 12); tb.setAttribute('x', P[b][0]); tb.setAttribute('y', P[b][1] - 12);
+        ln.setAttribute('x1', P[a][0]); ln.setAttribute('y1', P[a][1]); ln.setAttribute('x2', P[b][0]); ln.setAttribute('y2', P[b][1]);
+      }
+      function ez(x) { return x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+      function cl(x) { return Math.min(1, Math.max(0, x)); }
+      function fly(g, from, to, e, lift) { g.setAttribute('transform', 'translate(' + (from[0] + (to[0] - from[0]) * e) + ',' + (from[1] + (to[1] - from[1]) * e - Math.sin(e * Math.PI) * lift) + ')'); }
+      function f(ts) {
+        if (netStop) return;
+        if (!t0) { t0 = ts; pick(); }
+        var u = (ts - t0) / D; if (u > 1) { t0 = ts; pick(); u = 0; }
+        var bOn = u >= .36, aPay = u >= .78, show = u < .94;
+        fly(k, P[a], P[b], ez(cl((u - .08) / .27)), 14); k.setAttribute('opacity', u > .08 && u < .36 ? 1 : 0);      // ① 열쇠 이동
+        fly(mo, P[b], P[a], ez(cl((u - .52) / .25)), -14); mo.setAttribute('opacity', u > .52 && u < .78 ? 1 : 0);   // ③ 돈 이동
+        ln.setAttribute('opacity', show && u > .06 ? .5 : 0); ra.setAttribute('opacity', show ? 1 : 0);
+        rb.setAttribute('opacity', show && bOn ? 1 : 0); tb.setAttribute('opacity', show && bOn ? 1 : 0);              // ② 출동수익
+        ta.setAttribute('opacity', show && aPay ? 1 : 0);                                                              // ④ 소개비
+        rb.setAttribute('r', bOn && u < .5 ? 9 + Math.sin((u - .36) * 30) * 2 : 9); ra.setAttribute('r', aPay && u < .9 ? 9 + Math.sin((u - .78) * 30) * 2 : 9);
+        dots.forEach(function (d, i) { d.setAttribute('fill', show && i === a ? '#f7c948' : show && i === b && bOn ? '#5dcaa5' : '#9fb4dd'); });
+        requestAnimationFrame(f);
+      }
+      requestAnimationFrame(f);
+    })();
+    var APP_URL = window.K114_APP_URL;                       // 배포 주소는 config.js 한 곳에서 (기사용 · 빠른 접수용 공통)
+    var FIXED = window.K114_FIXED || '';                      // 빠른 접수 전용 앱(q 폴더)은 늘 ?q=1
+    // ── v16.4.0 설치형 앱: 앱 아이콘(?app=1)으로 열면 이 휴대폰의 「내 화면」으로 ──
+    //   기사 전용(d) · 빠른 접수(q) · 관리자 화면을 기억해 두었다가 그대로 엶 · 문자 링크(j · r)는 기억하지 않음 (그 콜만 보는 링크라서)
+    var isApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    var HOME_K = 'k114home';
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function homeSearch(h) { return !h || h === 'admin' ? '' : h === 'q' ? '?q=1' : '?d=' + encodeURIComponent(h); }
+    (function () {
+      if (FIXED) { var f = new URLSearchParams(location.search); f.delete('app'); f.delete('q'); var rest = f.toString(); history.replaceState(null, '', FIXED + (rest ? '&' + rest : '')); return; }   // 빠른 접수 앱: 기억하지 않고 늘 빠른 접수
+      var p = new URLSearchParams(location.search), d = p.get('d');
+      if (p.get('app') === '1') { p.delete('app'); if (!p.toString()) { var h = lsGet(HOME_K); history.replaceState(null, '', homeSearch(h) || location.pathname); } }
+      else if (d) lsSet(HOME_K, d);
+      else if (p.has('q')) lsSet(HOME_K, 'q');
+    })();
+    // 어떤 링크로 열었는지에 따라 문구
+    var q = location.search, what = /[?&]j=/.test(q) ? '출동요청을 여는 중…' : /[?&]r=/.test(q) ? '콜 진행 상황을 여는 중…' : /[?&]d=/.test(q) ? '기사 전용 화면을 여는 중…'
+          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
+    document.getElementById('ldWhat').textContent = what;
+    var ld = document.getElementById('ld'), app = document.getElementById('app');
+    function hide() { if (ld.className.indexOf('out') < 0) { ld.className = 'out'; setTimeout(function () { ld.style.display = 'none'; netStop = true; }, 400); } }
+    setTimeout(function () { document.getElementById('ldSlow').className = 'slow on'; ld.onclick = hide; }, 6000);   // 6초가 넘으면 안내 (누르면 닫힘)
+    var T0 = Date.now() - Math.round(performance.now());   // 페이지를 열기 시작한 시각
+    var okOrigin = function (o) { return /^https:\/\/([\w-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(o); };
+    window.addEventListener('message', function (e) {
+      if (e.data === 'k114ready') { hide(); perf(); return; }                                              // 웹앱(v12.2~)이 첫 화면을 다 그리면 사라짐
+      if (e.data && e.data.k114home && okOrigin(e.origin) && !FIXED) {   // v16.4.0 앱이 알려 준 「내 화면」 (빠른 접수 앱은 기억 안 함)
+        var h = String(e.data.k114home).replace(/[^a-zA-Z0-9]/g, '').slice(0, 64), cur = lsGet(HOME_K);
+        if (!h) return;
+        // 관리자 휴대폰에서 기사 문자 링크(j · r)를 열어 봐도 앱 첫 화면이 그 기사로 바뀌지 않게 (관리자 · 빠른 접수가 기억돼 있으면 유지)
+        if ((cur === 'admin' || cur === 'q') && h !== 'admin' && h !== 'q' && !/[?&]d=/.test(location.search)) return;
+        lsSet(HOME_K, h);
+      }
+    });
+    app.addEventListener('load', function () { setTimeout(hide, 8000); });                                 // 예전 버전 · 오류 대비
+    setTimeout(hide, 30000);                                                                               // 무슨 일이 있어도 30초 뒤엔 걷어냄
+    // 무슨 일이 있어도 30초 뒤엔 걷어냄
+    // 주소 뒤의 ?j=... 같은 값을 그대로 웹앱에 넘겨줌
+    // 엣지 등이 예전 안내(만료된 임시 주소)를 저장해 404가 나지 않게, 열 때마다 시각을 붙임 (서버는 이 값을 무시함)
+    app.src = APP_URL + (location.search ? location.search + '&' : '?') + '_t=' + Date.now();
+
+    // ── v16.4.0 속도 재기: 「열기 시작 → 첫 화면」 시간을 최근 20번 기억 · 주소 뒤에 ?perf=1 (또는 &perf=1)을 붙이면 오른쪽 아래에 표시 ──
+    function perf() {
+      if (perf.d) return; perf.d = 1;
+      var ms = Date.now() - T0, L = []; try { L = JSON.parse(lsGet('k114perf') || '[]'); } catch (e) {}
+      L.unshift({ t: new Date().toISOString().slice(5, 16).replace('T', ' '), s: Math.round(ms / 100) / 10, app: isApp ? 1 : 0, sw: navigator.serviceWorker && navigator.serviceWorker.controller ? 1 : 0 });
+      L = L.slice(0, 20); lsSet('k114perf', JSON.stringify(L));
+      if (/[?&]perf=1/.test(location.search)) { var pf = document.getElementById('pf'), avg = function (f) { var a = L.filter(f); return a.length ? (a.reduce(function (x, o) { return x + o.s; }, 0) / a.length).toFixed(1) + '초 (' + a.length + '번)' : '-'; };
+        pf.textContent = '이번 첫 화면 ' + (ms / 1000).toFixed(1) + '초\n앱(설치) 평균 ' + avg(function (o) { return o.app; }) + '\n브라우저 평균 ' + avg(function (o) { return !o.app; }); pf.style.display = 'block'; }
+    }
+
+    // ── v16.4.0 서비스 워커: 첫 화면이 다 뜬 뒤에 등록 (로딩을 늦추지 않게) ──
+    if ('serviceWorker' in navigator) window.addEventListener('load', function () { setTimeout(function () { navigator.serviceWorker.register(window.K114_SW || 'sw.js').catch(function () {}); }, 3000); });
+
+    // ── v16.4.0 앱 설치 안내: 안드로이드 = 「설치」 버튼으로 바로 · 아이폰 = 홈 화면에 추가 방법 · 이미 앱이면 안 보임 · 닫으면 7일 동안 안 보임 ──
+    var deferred = null, ib = document.getElementById('ib'), ig = document.getElementById('ig');
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAnd = /android/i.test(navigator.userAgent);
+    var forceIb = /[?&]install=1/.test(location.search), IBX = 'k114ibX' + (FIXED ? 'q' : '');
+    if (FIXED) { document.querySelector('#ib .t').firstChild.textContent = '빠른 접수를 앱으로 설치'; document.querySelector('#ig h3').textContent = '📲 아이폰에 빠른 접수 앱 설치'; }
+    function ibShow() {
+      if (isApp) return;
+      if (!forceIb && Number(lsGet(IBX) || 0) > Date.now()) return;
+      if (!deferred && !isIOS && !isAnd) return;   // PC는 크롬이 「설치 가능」을 알려 줄 때만
+      if (ibShow.d) return; ibShow.d = 1;
+      setTimeout(function () { ib.className = 'on'; }, forceIb ? 300 : 4000);
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; ibShow(); });
+    window.addEventListener('appinstalled', function () { ib.className = ''; deferred = null; });
+    document.getElementById('ibGo').onclick = function () {
+      if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; ib.className = ''; }); }
+      else { if (isAnd) {   // 크롬이 아직 「설치」를 허락하지 않았을 때 (안드로이드): 메뉴로 설치하는 방법 안내
+          document.querySelector('#ig h3').textContent = '📲 갤럭시에 ' + (FIXED ? '빠른 접수' : 'KEY114') + ' 앱 설치';
+          document.querySelector('#ig ol').innerHTML = '<li>크롬 오른쪽 위 <span class="sh">⋮</span> 를 누르세요</li><li><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 누르세요</li><li><b>「설치」</b>를 누르면 끝!</li>';
+          document.querySelector('#ig ol').insertAdjacentHTML('afterend', '<p style="margin:10px 0 0;font-size:13px;color:#64748b">삼성 인터넷이면 아래쪽 <b>☰</b> → <b>「현재 페이지 추가」</b> → <b>「홈 화면」</b></p>'); }
+        ig.className = 'on'; }
+    };
+    document.getElementById('ibX').onclick = function () { ib.className = ''; lsSet(IBX, String(Date.now() + 7 * 864e5)); };
+    document.getElementById('igOk').onclick = function () { ig.className = ''; ib.className = ''; lsSet(IBX, String(Date.now() + 7 * 864e5)); };
+    ig.onclick = function (e) { if (e.target === ig) ig.className = ''; };
+    if (isIOS || isAnd) ibShow();   // v16.4.0 안드로이드도 크롬 신호를 기다리지 않고 띠를 보여 줌 (신호가 오면 [설치]가 바로 설치)
+
+    // 2026-12-10 키보드가 올라왔다 내려가면 바깥 페이지를 맨 위 제자리로 돌려놓음 (갤럭시 크롬: 밀린 채 남으면 손가락 스크롤이 안 됨)
+    var fixT = 0;
+    function fixTop() {
+      clearTimeout(fixT);
+      fixT = setTimeout(function () {
+        if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) {
+          window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+        }
+      }, 120);
+    }
+    if (window.visualViewport) { visualViewport.addEventListener('resize', fixTop); visualViewport.addEventListener('scroll', fixTop); }
+    window.addEventListener('resize', fixTop);
+    window.addEventListener('scroll', fixTop);
+    window.addEventListener('message', function (e) { if (e.data === 'k114top') fixTop(); });
+    
+  </script>
+</body>
+</html>

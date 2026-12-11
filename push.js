@@ -1,4 +1,4 @@
-/* KEY114 v16.4.7b 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
+/* KEY114 v16.4.7c 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
  * · 앱 화면(구글 서버)이 「알림 받을 사람」이라고 알려 오면 → 알림 허용을 묻고(🔔 띠) → Firebase 등록 → 등록 정보를 앱 화면에 돌려줌 (앱 화면이 서버에 저장)
  * · Firebase 프로그램은 화면이 다 뜬 뒤, 알림을 켠 휴대폰에서만 불러옴 → 앱 여는 속도에 영향 없음
  * · 「나중에」를 누르면 7일 동안 안 물어봄 · 주소 뒤에 ?push=1 을 붙이면 바로 다시 물어봄 */
@@ -55,15 +55,43 @@
       + '<button id="pbX" aria-label="나중에" style="border:0;background:none;color:#64748b;font-size:20px;padding:4px 6px">✕</button>';
     document.body.appendChild(b);
     document.getElementById('pbGo').onclick = function () {
-      var done = function (p) { if (b.parentNode) b.parentNode.removeChild(b); if (p === 'granted') run(); else lsS(PX, String(Date.now() + 7 * 864e5)); };
-      try { var r = Notification.requestPermission(done); if (r && r.then) r.then(done); } catch (e) { done('default'); }
+      // v16.4.7c 눌러도 허용 창이 안 뜨는 휴대폰(조용한 알림 요청 · 앱 알림 꺼짐 등) 대비: 4초 안에 답이 없으면 설정 방법 안내
+      var go = this, fin = false, close = function () { if (b.parentNode) b.parentNode.removeChild(b); };
+      go.textContent = '확인 중…'; go.disabled = true;
+      var done = function (p) { if (fin) return; fin = true; clearTimeout(tm); close();
+        if (p === 'granted') run(); else if (p === 'denied') help(); else lsS(PX, String(Date.now() + 7 * 864e5)); };
+      var tm = setTimeout(function () { if (fin) return; if (Notification.permission === 'granted') return done('granted'); fin = true; close(); help(); }, 4000);
+      try { var r = Notification.requestPermission(); if (r && r.then) r.then(done, function () { done('default'); }); }
+      catch (e) { try { Notification.requestPermission(done); } catch (_) { done('default'); } }
     };
     document.getElementById('pbX').onclick = function () { if (b.parentNode) b.parentNode.removeChild(b); lsS(PX, String(Date.now() + 7 * 864e5)); };
   }
+  // 허용 창이 안 뜨거나 막혀 있을 때: 휴대폰 설정에서 켜는 방법
+  function help() {
+    if (document.getElementById('ph')) return;
+    var isI = /iphone|ipad|ipod/i.test(navigator.userAgent), h = document.createElement('div'); h.id = 'ph';
+    h.style.cssText = 'position:fixed;inset:0;z-index:12;background:#0f172acc;display:flex;align-items:flex-end;justify-content:center;font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+    h.innerHTML = '<div style="background:#fff;color:#0f172a;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:20px 18px calc(22px + env(safe-area-inset-bottom))">'
+      + '<h3 style="margin:0 0 10px;font-size:19px">🔔 알림을 켜 주세요</h3><p style="margin:0 0 8px;font-size:14px;color:#475569">허용 창이 뜨지 않았어요. 휴대폰 설정에서 직접 켜면 됩니다.</p>'
+      + (isI ? '<ol style="margin:0;padding-left:22px;font-size:16px;line-height:1.9"><li>아이폰 <b>설정</b> → <b>알림</b></li><li>목록에서 <b>KEY114</b>를 누르세요</li><li><b>「알림 허용」</b>을 켜면 끝!</li></ol>'
+        : '<ol style="margin:0;padding-left:22px;font-size:16px;line-height:1.9"><li>휴대폰 <b>설정</b> → <b>애플리케이션</b></li><li>목록에서 <b>KEY114</b>(앱이 없으면 <b>Chrome</b>)을 누르세요</li><li><b>알림</b> → <b>「알림 허용」</b>을 켜면 끝!</li></ol>')
+      + '<p style="margin:10px 0 0;font-size:13px;color:#64748b">켜고 이 앱으로 돌아오면 자동으로 등록돼요.</p>'
+      + '<button id="phOk" style="margin-top:14px;width:100%;border:0;background:#0f2a5c;color:#fff;font-weight:800;font-size:16px;border-radius:12px;padding:13px">알겠어요</button></div>';
+    document.body.appendChild(h);
+    document.getElementById('phOk').onclick = function () { if (h.parentNode) h.parentNode.removeChild(h); lsS(PX, String(Date.now() + 7 * 864e5)); };
+  }
+  // 설정에서 알림을 켜고 앱으로 돌아오면 바로 등록
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && ok && appWin && Notification.permission === 'granted') { var pb = document.getElementById('pb'), ph = document.getElementById('ph'); if (pb) pb.parentNode.removeChild(pb); if (ph) ph.parentNode.removeChild(ph); run(); }
+  });
   window.addEventListener('message', function (e) {
     if (!e.data || !e.data.k114pushCtx || !okO(e.origin)) return;
     appWin = e.source; appOrigin = e.origin; who = String(e.data.k114pushCtx);
     if (!ok) return;
+    // v16.4.7c 휴대폰은 설치한 앱에서만 알림 등록 (문자 링크로 열린 삼성 인터넷 · 크롬 화면에서는 버튼이 안 먹거나 알림이 브라우저 이름으로 와서 헷갈림 → 거기선 앱 설치 띠만)
+    var mob = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var inApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (mob && !inApp) return;
     var p = Notification.permission;
     if (p === 'granted') return run();   // 이미 허용: 조용히 등록 정보만 새로 고침
     if (p === 'denied') return;          // 막아 둔 휴대폰은 묻지 않음 (휴대폰 설정에서 직접 풀어야 함)

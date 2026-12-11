@@ -1,4 +1,4 @@
-/* KEY114 v16.4.7c 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
+/* KEY114 v16.4.8 푸시 알림 (감싸기 페이지 공통 · 기사 KEY114 · 관리자 KEY114A · 빠른 접수 KEY114Q 앱이 함께 씀)
  * · 앱 화면(구글 서버)이 「알림 받을 사람」이라고 알려 오면 → 알림 허용을 묻고(🔔 띠) → Firebase 등록 → 등록 정보를 앱 화면에 돌려줌 (앱 화면이 서버에 저장)
  * · Firebase 프로그램은 화면이 다 뜬 뒤, 알림을 켠 휴대폰에서만 불러옴 → 앱 여는 속도에 영향 없음
  * · 「나중에」를 누르면 7일 동안 안 물어봄 · 주소 뒤에 ?push=1 을 붙이면 바로 다시 물어봄 */
@@ -38,10 +38,20 @@
       return swReady();
     }).then(function (reg) { return msg.getToken({ vapidKey: VAPID, serviceWorkerRegistration: reg }); });
   }
+  // v16.4.8 앱 화면에 이 휴대폰의 알림 상태를 알려 줌 → 기사 머리글 「알림 켜짐 · 알림 켜기 · 앱 설치」
+  function state(s) { if (appWin) try { appWin.postMessage({ k114pushState: s }, appOrigin); } catch (e) {} }
   function run() {
     if (busy) return; busy = true;
-    token().then(function (t) { busy = false; if (t && appWin) try { appWin.postMessage({ k114push: t }, appOrigin); } catch (e) {} })
-      .catch(function (e) { busy = false; try { console.warn('KEY114 알림 등록 실패', e); } catch (_) {} });
+    token().then(function (t) { busy = false; if (t && appWin) try { appWin.postMessage({ k114push: t }, appOrigin); } catch (e) {} state(t ? 'on' : 'err'); })
+      .catch(function (e) { busy = false; state('err'); try { console.warn('KEY114 알림 등록 실패', e); } catch (_) {} });
+  }
+  // 알림 허용 묻기 (띠의 「알림 켜기」 · 앱 머리글의 「알림 켜기」 공통) · 4초 안에 허용 창 답이 없으면 설정 방법 안내
+  function ask(after) {
+    var fin = false, done = function (p) { if (fin) return; fin = true; clearTimeout(tm); after && after();
+      if (p === 'granted') run(); else if (p === 'denied') { state('blocked'); help(); } else { state('off'); lsS(PX, String(Date.now() + 7 * 864e5)); } };
+    var tm = setTimeout(function () { if (fin) return; if (Notification.permission === 'granted') return done('granted'); fin = true; after && after(); state(Notification.permission === 'denied' ? 'blocked' : 'off'); help(); }, 4000);
+    try { var r = Notification.requestPermission(); if (r && r.then) r.then(done, function () { done('default'); }); }
+    catch (e) { try { Notification.requestPermission(done); } catch (_) { done('default'); } }
   }
   function bar() {
     if (document.getElementById('pb') || Notification.permission !== 'default') return;
@@ -55,14 +65,8 @@
       + '<button id="pbX" aria-label="나중에" style="border:0;background:none;color:#64748b;font-size:20px;padding:4px 6px">✕</button>';
     document.body.appendChild(b);
     document.getElementById('pbGo').onclick = function () {
-      // v16.4.7c 눌러도 허용 창이 안 뜨는 휴대폰(조용한 알림 요청 · 앱 알림 꺼짐 등) 대비: 4초 안에 답이 없으면 설정 방법 안내
-      var go = this, fin = false, close = function () { if (b.parentNode) b.parentNode.removeChild(b); };
-      go.textContent = '확인 중…'; go.disabled = true;
-      var done = function (p) { if (fin) return; fin = true; clearTimeout(tm); close();
-        if (p === 'granted') run(); else if (p === 'denied') help(); else lsS(PX, String(Date.now() + 7 * 864e5)); };
-      var tm = setTimeout(function () { if (fin) return; if (Notification.permission === 'granted') return done('granted'); fin = true; close(); help(); }, 4000);
-      try { var r = Notification.requestPermission(); if (r && r.then) r.then(done, function () { done('default'); }); }
-      catch (e) { try { Notification.requestPermission(done); } catch (_) { done('default'); } }
+      this.textContent = '확인 중…'; this.disabled = true;
+      ask(function () { if (b.parentNode) b.parentNode.removeChild(b); });
     };
     document.getElementById('pbX').onclick = function () { if (b.parentNode) b.parentNode.removeChild(b); lsS(PX, String(Date.now() + 7 * 864e5)); };
   }
@@ -85,16 +89,23 @@
     if (!document.hidden && ok && appWin && Notification.permission === 'granted') { var pb = document.getElementById('pb'), ph = document.getElementById('ph'); if (pb) pb.parentNode.removeChild(pb); if (ph) ph.parentNode.removeChild(ph); run(); }
   });
   window.addEventListener('message', function (e) {
-    if (!e.data || !e.data.k114pushCtx || !okO(e.origin)) return;
+    if (!e.data || !okO(e.origin)) return;
+    if (e.data.k114installAsk) { var g = document.getElementById('ibGo'); if (g) g.click(); return; }   // v16.4.8 머리글 「앱 설치」 → 설치 (또는 설치 방법 안내)
+    if (e.data.k114pushAsk) { appWin = e.source; appOrigin = e.origin; if (!ok) return state('app');   // v16.4.8 머리글 「알림 켜기」
+      var pb = document.getElementById('pb'); if (pb) pb.parentNode.removeChild(pb);
+      if (Notification.permission === 'granted') return run(); if (Notification.permission === 'denied') { state('blocked'); return help(); }
+      return ask(); }
+    if (!e.data.k114pushCtx) return;
     appWin = e.source; appOrigin = e.origin; who = String(e.data.k114pushCtx);
-    if (!ok) return;
+    if (!ok) return state('app');   // 아이폰 사파리 등: 홈 화면에 설치한 앱에서만 알림
     // v16.4.7c 휴대폰은 설치한 앱에서만 알림 등록 (문자 링크로 열린 삼성 인터넷 · 크롬 화면에서는 버튼이 안 먹거나 알림이 브라우저 이름으로 와서 헷갈림 → 거기선 앱 설치 띠만)
     var mob = /android|iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var inApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    if (mob && !inApp) return;
+    if (mob && !inApp) return state('app');
     var p = Notification.permission;
     if (p === 'granted') return run();   // 이미 허용: 조용히 등록 정보만 새로 고침
-    if (p === 'denied') return;          // 막아 둔 휴대폰은 묻지 않음 (휴대폰 설정에서 직접 풀어야 함)
+    if (p === 'denied') return state('blocked');   // 막아 둔 휴대폰은 묻지 않음 (휴대폰 설정에서 직접 풀어야 함)
+    state('off');
     if (Number(lsG(PX) || 0) > Date.now() && !/[?&]push=1/.test(location.search)) return;
     setTimeout(bar, 2500);
   });

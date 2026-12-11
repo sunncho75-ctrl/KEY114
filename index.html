@@ -129,12 +129,11 @@
       if (FIXED) { var f = new URLSearchParams(location.search); f.delete('app'); f.delete('q'); var rest = f.toString(); history.replaceState(null, '', FIXED + (rest ? '&' + rest : '')); return; }   // 빠른 접수 앱: 기억하지 않고 늘 빠른 접수
       var p = new URLSearchParams(location.search), d = p.get('d');
       if (p.get('app') === '1') { p.delete('app'); if (!p.toString()) { var h = lsGet(HOME_K); history.replaceState(null, '', homeSearch(h) || location.pathname); } }
-      else if (d) lsSet(HOME_K, d);
-      else if (p.has('q')) lsSet(HOME_K, 'q');
+      else if (d) lsSet(HOME_K, d);   // 기사 앱(KEY114)은 기사 전용 화면만 기억 · 관리자 · 빠른 접수는 각자 앱(KEY114A · KEY114Q)
     })();
     // 어떤 링크로 열었는지에 따라 문구
     var q = location.search, what = /[?&]j=/.test(q) ? '출동요청을 여는 중…' : /[?&]r=/.test(q) ? '콜 진행 상황을 여는 중…' : /[?&]d=/.test(q) ? '기사 전용 화면을 여는 중…'
-          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
+          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : /[?&]a=1/.test(q) ? '관리자 화면을 여는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
     document.getElementById('ldWhat').textContent = what;
     var ld = document.getElementById('ld'), app = document.getElementById('app');
     function hide() { if (ld.className.indexOf('out') < 0) { ld.className = 'out'; setTimeout(function () { ld.style.display = 'none'; netStop = true; }, 400); } }
@@ -146,8 +145,7 @@
       if (e.data && e.data.k114home && okOrigin(e.origin) && !FIXED) {   // v16.4.0 앱이 알려 준 「내 화면」 (빠른 접수 앱은 기억 안 함)
         var h = String(e.data.k114home).replace(/[^a-zA-Z0-9]/g, '').slice(0, 64), cur = lsGet(HOME_K);
         if (!h) return;
-        // 관리자 휴대폰에서 기사 문자 링크(j · r)를 열어 봐도 앱 첫 화면이 그 기사로 바뀌지 않게 (관리자 · 빠른 접수가 기억돼 있으면 유지)
-        if ((cur === 'admin' || cur === 'q') && h !== 'admin' && h !== 'q' && !/[?&]d=/.test(location.search)) return;
+        if (h === 'admin' || h === 'q') return;   // 관리자 · 빠른 접수는 따로 설치하는 앱이라 기사 앱에는 기억하지 않음
         lsSet(HOME_K, h);
       }
     });
@@ -175,20 +173,29 @@
     var deferred = null, ib = document.getElementById('ib'), ig = document.getElementById('ig');
     var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), isAnd = /android/i.test(navigator.userAgent);
     var forceIb = /[?&]install=1/.test(location.search), IBX = 'k114ibX' + (FIXED ? 'q' : '');
-    if (FIXED) { document.querySelector('#ib .t').firstChild.textContent = '빠른 접수를 앱으로 설치'; document.querySelector('#ig h3').textContent = '📲 아이폰에 빠른 접수 앱 설치'; }
+    var NM = window.K114_NAME || 'KEY114';   // 이 페이지에서 설치되는 앱 이름 (기사 · 관리자 · 빠른 접수)
+    // v16.4.0 앱 3개: 기사 = KEY114 · 관리자 = KEY114A · 빠른 접수 = KEY114Q (주소가 달라야 휴대폰에 아이콘이 따로 생김)
+    //   기사 앱 주소(/KEY114/)에서 관리자 · 빠른 접수 화면을 열고 있으면, [설치]는 그 화면 전용 앱 주소로 보내 줌
+    var GOTO = '';
+    if (!FIXED) { var sp = new URLSearchParams(location.search);
+      if (sp.has('q')) { NM = '빠른 접수'; GOTO = '/KEY114Q/?install=1'; }
+      else if (!/(^|&)(d|j|r|join|intro|demo)=?/.test(sp.toString())) { NM = '관리자'; GOTO = '/KEY114A/?install=1'; } }
+    document.querySelector('#ib .t').firstChild.textContent = NM + (NM === 'KEY114' ? '를' : ' 앱으로') + (NM === 'KEY114' ? ' 앱으로 설치' : ' 설치');
+    document.querySelector('#ig h3').textContent = '📲 아이폰에 ' + NM + ' 앱 설치';
     function ibShow() {
       if (isApp) return;
       if (!forceIb && Number(lsGet(IBX) || 0) > Date.now()) return;
-      if (!deferred && !isIOS && !isAnd) return;   // PC는 크롬이 「설치 가능」을 알려 줄 때만
+      if (!deferred && !isIOS && !isAnd && !GOTO) return;   // PC는 크롬이 「설치 가능」을 알려 줄 때만
       if (ibShow.d) return; ibShow.d = 1;
       setTimeout(function () { ib.className = 'on'; }, forceIb ? 300 : 4000);
     }
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; ibShow(); });
     window.addEventListener('appinstalled', function () { ib.className = ''; deferred = null; });
     document.getElementById('ibGo').onclick = function () {
+      if (GOTO) { location.href = GOTO; return; }   // 관리자 · 빠른 접수 앱은 전용 주소에서 설치
       if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; ib.className = ''; }); }
       else { if (isAnd) {   // 크롬이 아직 「설치」를 허락하지 않았을 때 (안드로이드): 메뉴로 설치하는 방법 안내
-          document.querySelector('#ig h3').textContent = '📲 갤럭시에 ' + (FIXED ? '빠른 접수' : 'KEY114') + ' 앱 설치';
+          document.querySelector('#ig h3').textContent = '📲 갤럭시에 ' + NM + ' 앱 설치';
           document.querySelector('#ig ol').innerHTML = '<li>크롬 오른쪽 위 <span class="sh">⋮</span> 를 누르세요</li><li><b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 누르세요</li><li><b>「설치」</b>를 누르면 끝!</li>';
           document.querySelector('#ig ol').insertAdjacentHTML('afterend', '<p style="margin:10px 0 0;font-size:13px;color:#64748b">삼성 인터넷이면 아래쪽 <b>☰</b> → <b>「현재 페이지 추가」</b> → <b>「홈 화면」</b></p>'); }
         ig.className = 'on'; }
@@ -196,7 +203,7 @@
     document.getElementById('ibX').onclick = function () { ib.className = ''; lsSet(IBX, String(Date.now() + 7 * 864e5)); };
     document.getElementById('igOk').onclick = function () { ig.className = ''; ib.className = ''; lsSet(IBX, String(Date.now() + 7 * 864e5)); };
     ig.onclick = function (e) { if (e.target === ig) ig.className = ''; };
-    if (isIOS || isAnd) ibShow();   // v16.4.0 안드로이드도 크롬 신호를 기다리지 않고 띠를 보여 줌 (신호가 오면 [설치]가 바로 설치)
+    if (isIOS || isAnd || GOTO) ibShow();   // v16.4.0 안드로이드도 크롬 신호를 기다리지 않고 띠를 보여 줌 (신호가 오면 [설치]가 바로 설치)
 
     // 2026-12-10 키보드가 올라왔다 내려가면 바깥 페이지를 맨 위 제자리로 돌려놓음 (갤럭시 크롬: 밀린 채 남으면 손가락 스크롤이 안 됨)
     var fixT = 0;

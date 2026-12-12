@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2a5c">
+  <title>전국24시 KEY114</title>
+  <!-- v16.5.5 없는 주소로 들어왔을 때 (잘린 링크 · GitHub 업로드 중 등) 영어 404 대신 이 화면
+       · 잘못된 주소 → 기사 화면 첫 주소로 바로 이동 (?j= · ?r= · ?d= 같은 뒤쪽 정보는 그대로)
+       · 첫 주소인데도 없다고 나오면 (GitHub가 사이트를 다시 만드는 중) → 3초마다 저절로 다시 시도 -->
+  <style>
+    html, body { margin:0; height:100%; background:#0f2a5c; color:#fff; font-family:-apple-system,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',sans-serif; }
+    .w { min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:24px; box-sizing:border-box; }
+    .lg { width:72px; height:72px; border-radius:18px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:34px; margin-bottom:16px; }
+    .nm { font-size:20px; font-weight:800; margin-bottom:26px; } .nm b { color:#f7c948; }
+    .sp { width:38px; height:38px; border:4px solid #ffffff33; border-top-color:#f7c948; border-radius:50%; animation:r 1s linear infinite; margin-bottom:18px; }
+    @keyframes r { to { transform:rotate(360deg); } }
+    .t { font-size:17px; font-weight:700; margin:0 0 8px; } .s { font-size:14px; color:#dbe4f5; line-height:1.6; margin:0 0 22px; }
+    button { border:0; background:#f7c948; color:#0f2a5c; font-weight:800; font-size:16px; border-radius:12px; padding:13px 24px; }
+    .c { font-size:12.5px; color:#dbe4f5; opacity:.75; margin-top:16px; }
+  </style>
+</head>
+<body>
+  <div class="w">
+    <div class="lg">🔑</div>
+    <div class="nm">전국24시 <b>KEY114</b></div>
+    <div class="sp"></div>
+    <p class="t">화면을 다시 불러오는 중이에요</p>
+    <p class="s">잠깐 연결이 고르지 않아요.<br>저절로 다시 열어 드릴게요.</p>
+    <button onclick="go()">↻ 지금 다시 열기</button>
+    <div class="c" id="c"></div>
+  </div>
+  <script>
+    // 저장소 첫 주소 (/KEY114/ · /KEY114A/ · /KEY114Q/ 어디에 넣어도 동작)
+    var seg = location.pathname.split('/')[1] || '', home = '/' + (seg ? seg + '/' : '');
+    function go() { location.replace(home + location.search + location.hash); }
+    if (location.pathname !== home && location.pathname !== home + 'index.html') {
+      go();   // 잘못된 주소 → 바로 첫 주소로
+    } else {
+      var n = 1; try { n = (+sessionStorage.getItem('k114retry') || 0) + 1; sessionStorage.setItem('k114retry', n); } catch (e) {}
+      var w = n > 20 ? 10 : 3;
+      document.getElementById('c').textContent = w + '초 뒤 자동으로 다시 시도 · ' + n + '번째';
+      setTimeout(function () { location.reload(); }, w * 1000);
+    }
+  </script>
+</body>
+</html>

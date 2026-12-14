@@ -135,7 +135,7 @@
     })();
     // 어떤 링크로 열었는지에 따라 문구
     var q = location.search, what = /[?&]j=/.test(q) ? '출동요청을 여는 중…' : /[?&]r=/.test(q) ? '콜 진행 상황을 여는 중…' : /[?&]d=/.test(q) ? '기사 전용 화면을 여는 중…'
-          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : /[?&]a=1/.test(q) ? '관리자 화면을 여는 중…' : /[?&]find/.test(q) ? '기사 화면을 찾는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
+          : /[?&]q=/.test(q) ? '빠른 접수를 여는 중…' : /[?&]join/.test(q) ? '회원 가입 화면을 여는 중…' : /[?&]area=/.test(q) ? '전국 출동 지도를 여는 중…' : /[?&]intro/.test(q) ? '서비스 소개를 여는 중…' : /[?&]a=1/.test(q) ? '관리자 화면을 여는 중…' : /[?&]find/.test(q) ? '기사 화면을 찾는 중…' : q ? '불러오는 중…' : '관리자 화면을 여는 중…';
     document.getElementById('ldWhat').textContent = what;
     var ld = document.getElementById('ld'), app = document.getElementById('app');
     function hide() { if (ld.className.indexOf('out') < 0) { ld.className = 'out'; setTimeout(function () { ld.style.display = 'none'; netStop = true; }, 400); } }
@@ -187,7 +187,7 @@
     if (!FIXED) { var sp = new URLSearchParams(location.search);
       if (sp.get('d')) {}   // 기사 토큰이 있으면 늘 기사 앱 (q=1이 같이 붙어 있어도)
       else if (sp.has('q')) { NM = '빠른 접수'; GOTO = '/KEY114Q/?install=1'; }
-      else if (!/(^|&)(d|j|r|join|intro|demo)=?/.test(sp.toString())) { NM = '관리자'; GOTO = '/KEY114A/?install=1'; } }
+      else if (!/(^|&)(d|j|r|join|intro|demo|area)=?/.test(sp.toString())) { NM = '관리자'; GOTO = '/KEY114A/?install=1'; } }
     if (GOTO) IBX += 'G';   // 기사 주소(/KEY114/)에서 관리자 · 빠른 접수 안내를 닫아도 기사 앱 안내는 따로 나오게
     document.querySelector('#ib .t').firstChild.textContent = NM + (NM === 'KEY114' ? '를' : ' 앱으로') + (NM === 'KEY114' ? ' 앱으로 설치' : ' 설치');
     document.querySelector('#ig h3').textContent = '📲 아이폰에 ' + NM + ' 앱 설치';
